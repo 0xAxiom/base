@@ -143,6 +143,7 @@ base-client-node = { path = "crates/shared/node" }
 base-flashblocks = { path = "crates/client/flashblocks" }
 base-client-engine = { path = "crates/client/engine" }
 base-txpool-tracing = { path = "crates/client/txpool-tracing" }
+base-engine-tree = { path = "crates/client/engine-tree" }
 
 # Builder
 base-builder-core = { path = "crates/builder/core" }
@@ -237,7 +238,7 @@ reth-optimism-storage = { git = "https://github.com/ethereum-optimism/optimism",
 reth-optimism-txpool = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
 reth-optimism-forks = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
 reth-optimism-evm = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
-
+reth-op = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
 reth-optimism-rpc = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
 reth-optimism-cli = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
 reth-optimism-exex = { git = "https://github.com/ethereum-optimism/optimism", rev = "a46ffeef01ec07de31594c07859b64bbbb9e5d37" }
@@ -440,6 +441,8 @@ backoff = "0.4.0"
 hostname = "0.4.0"
 redis = "0.30.0"
 similar-asserts = "1"
+crossbeam-channel = "0.5.13"
+
 
 # copied from ethereum-optimism/optimism
 [patch.crates-io]
