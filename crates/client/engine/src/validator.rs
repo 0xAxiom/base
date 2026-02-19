@@ -36,7 +36,7 @@ pub struct FlashblocksCachedExecutionProvider<P> {
 
 impl<P> FlashblocksCachedExecutionProvider<P> {
     /// Creates a new [`FlashblocksCachedExecutionProvider`].
-    pub fn new(provider: P, flashblocks_state: Option<Arc<FlashblocksState>>) -> Self {
+    pub const fn new(provider: P, flashblocks_state: Option<Arc<FlashblocksState>>) -> Self {
         Self { provider, flashblocks_state }
     }
 }
@@ -52,16 +52,10 @@ where
         prev_cached_hash: Option<&B256>,
         tx_hash: &B256,
     ) -> Option<OpTxResult<OpHaltReason, OpTxType>> {
-        let Some(flashblocks_state) = self.flashblocks_state.as_ref() else {
-            return None;
-        };
-        let Some(pending_blocks) = flashblocks_state.get_pending_blocks().clone() else {
-            return None;
-        };
+        let flashblocks_state = self.flashblocks_state.as_ref()?;
+        let pending_blocks = flashblocks_state.get_pending_blocks().clone()?;
 
-        let Ok(Some(parent_block_number)) = self.provider.block_number(*parent_block_hash) else {
-            return None;
-        };
+        let parent_block_number = self.provider.block_number(*parent_block_hash).ok().flatten()?;
 
         let this_block_number = parent_block_number.saturating_add(1);
 
@@ -82,7 +76,7 @@ where
             }
         } else {
             // must be the first tx in the block
-            if tracked_txns.get(0).map(|tx| tx.inner.inner.tx_hash()) != Some(*tx_hash) {
+            if tracked_txns.first().map(|tx| tx.inner.inner.tx_hash()) != Some(*tx_hash) {
                 warn!("Not using cached results - first transaction not cached: {:?}", tx_hash);
                 return None;
             }

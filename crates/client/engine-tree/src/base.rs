@@ -486,7 +486,7 @@ where
 
         // Terminate caching task early since execution is complete and caching is no longer
         // needed. This frees up resources while state root computation continues.
-        let valid_block_tx = handle.terminate_caching(Some(output.clone()));
+        let valid_block_tx = handle.terminate_caching(Some(Arc::clone(&output)));
 
         let block = self.convert_to_block(input)?.with_senders(senders);
 
@@ -533,15 +533,6 @@ where
                     Ok(StateRootComputeOutcome { state_root, trie_updates }) => {
                         let elapsed = root_time.elapsed();
                         info!(target: "engine::tree::payload_validator", ?state_root, ?elapsed, "State root task finished");
-
-                        // Compare trie updates with serial computation if configured
-                        if self.config.always_compare_trie_updates() {
-                            let _has_diff = self.compare_trie_updates_with_serial(
-                                overlay_factory.clone(),
-                                &hashed_state,
-                                trie_updates.clone(),
-                            );
-                        }
 
                         // we double check the state root here for good measure
                         if state_root == block.header().state_root() {
@@ -737,7 +728,7 @@ where
             let executor = OpBlockExecutor::new(
                 evm,
                 ctx,
-                self.provider.chain_spec().clone(),
+                self.provider.chain_spec(),
                 *self.evm_config.block_executor_factory().receipt_builder(),
             );
             (spec_id, executor)
@@ -764,15 +755,12 @@ where
             BlockOrPayload::Payload(payload) => payload
                 .payload
                 .transactions()
-                .into_iter()
-                .cloned()
-                .map(|tx| {
-                    OpTransactionSigned::decode_2718(&mut &tx[..]).map(|tx| tx.tx_hash().clone())
-                })
+                .iter()
+                .map(|tx| OpTransactionSigned::decode_2718(&mut &tx[..]).map(|tx| tx.tx_hash()))
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(|err| InsertBlockErrorKind::Other(Box::new(err)))?,
             BlockOrPayload::Block(block) => {
-                block.body().transactions().map(|tx| tx.tx_hash().clone()).collect::<Vec<_>>()
+                block.body().transactions().map(|tx| tx.tx_hash()).collect::<Vec<_>>()
             }
         };
         let executor = CachedExecutor::new(
@@ -1043,64 +1031,6 @@ where
                 }
             }
         }
-    }
-
-    /// Compares trie updates from the state root task with serial state root computation.
-    ///
-    /// This is used for debugging and validating the correctness of the parallel state root
-    /// task implementation. When enabled via `--engine.state-root-task-compare-updates`, this
-    /// method runs a separate serial state root computation and compares the resulting trie
-    /// updates.
-    fn compare_trie_updates_with_serial(
-        &self,
-        overlay_factory: OverlayStateProviderFactory<P>,
-        hashed_state: &HashedPostState,
-        task_trie_updates: TrieUpdates,
-    ) -> bool {
-        debug!(target: "engine::tree::payload_validator", "Comparing trie updates with serial computation");
-
-        match Self::compute_state_root_serial(overlay_factory.clone(), hashed_state) {
-            Ok((serial_root, serial_trie_updates)) => {
-                debug!(
-                    target: "engine::tree::payload_validator",
-                    ?serial_root,
-                    "Serial state root computation finished for comparison"
-                );
-
-                // Get a database provider to use as trie cursor factory
-                match overlay_factory.database_provider_ro() {
-                    Ok(provider) => {
-                        if let Err(err) = crate::upstream::compare_trie_updates(
-                            &provider,
-                            task_trie_updates,
-                            serial_trie_updates,
-                        ) {
-                            warn!(
-                                target: "engine::tree::payload_validator",
-                                %err,
-                                "Error comparing trie updates"
-                            );
-                            return true;
-                        }
-                    }
-                    Err(err) => {
-                        warn!(
-                            target: "engine::tree::payload_validator",
-                            %err,
-                            "Failed to get database provider for trie update comparison"
-                        );
-                    }
-                }
-            }
-            Err(err) => {
-                warn!(
-                    target: "engine::tree::payload_validator",
-                    %err,
-                    "Failed to compute serial state root for comparison"
-                );
-            }
-        }
-        false
     }
 
     /// Validates the block after execution.

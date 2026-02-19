@@ -20,7 +20,7 @@ use revm_primitives::B256;
 /// Trait for providers that fetch cached execution results for transactions.
 pub trait CachedExecutionProvider<Result> {
     /// Gets the cached execution result for a transaction.
-    fn get_cached_execution_for_tx<'a>(
+    fn get_cached_execution_for_tx(
         &self,
         start_state_root: &B256,
         prev_cached_hash: Option<&B256>,
@@ -33,7 +33,7 @@ pub trait CachedExecutionProvider<Result> {
 pub struct NoopCachedExecutionProvider;
 
 impl<Result> CachedExecutionProvider<Result> for NoopCachedExecutionProvider {
-    fn get_cached_execution_for_tx<'a>(
+    fn get_cached_execution_for_tx(
         &self,
         _start_state_root: &B256,
         _prev_cached_hash: Option<&B256>,
@@ -55,7 +55,7 @@ pub struct CachedExecutor<E, C> {
 
 impl<E, C> CachedExecutor<E, C> {
     /// Creates a new [`CachedExecutor`].
-    pub fn new(
+    pub const fn new(
         executor: OpBlockExecutor<E, OpRethReceiptBuilder, Arc<OpChainSpec>>,
         cached_execution_provider: C,
         txs: Vec<B256>,
@@ -101,7 +101,7 @@ where
         );
         if let Some(cached_execution) = cached_execution {
             // load accounts into cache
-            for (address, _) in cached_execution.result().state.iter() {
+            for address in cached_execution.result().state.keys() {
                 let _ = self.executor.evm_mut().db_mut().load_cache_account(*address);
             }
             return Ok(cached_execution);
