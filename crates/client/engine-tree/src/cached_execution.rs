@@ -22,7 +22,7 @@ pub trait CachedExecutionProvider<Result> {
     /// Gets the cached execution result for a transaction.
     fn get_cached_execution_for_tx(
         &self,
-        start_state_root: &B256,
+        parent_block_hash: &B256,
         prev_cached_hash: Option<&B256>,
         tx_hash: &B256,
     ) -> Option<Result>;
@@ -35,7 +35,7 @@ pub struct NoopCachedExecutionProvider;
 impl<Result> CachedExecutionProvider<Result> for NoopCachedExecutionProvider {
     fn get_cached_execution_for_tx(
         &self,
-        _start_state_root: &B256,
+        _parent_block_hash: &B256,
         _prev_cached_hash: Option<&B256>,
         _tx_hash: &B256,
     ) -> Option<Result> {
@@ -49,7 +49,7 @@ pub struct CachedExecutor<E, C> {
     executor: OpBlockExecutor<E, OpRethReceiptBuilder, Arc<OpChainSpec>>,
     cached_execution_provider: C,
     txs: Vec<B256>,
-    block_state_root: B256,
+    parent_block_hash: B256,
     all_txs_cached: bool,
 }
 
@@ -59,9 +59,9 @@ impl<E, C> CachedExecutor<E, C> {
         executor: OpBlockExecutor<E, OpRethReceiptBuilder, Arc<OpChainSpec>>,
         cached_execution_provider: C,
         txs: Vec<B256>,
-        block_state_root: B256,
+        parent_block_hash: B256,
     ) -> Self {
-        Self { executor, cached_execution_provider, txs, block_state_root, all_txs_cached: true }
+        Self { executor, cached_execution_provider, txs, parent_block_hash, all_txs_cached: true }
     }
 }
 
@@ -95,7 +95,7 @@ where
             self.txs.iter().take_while(|tx| **tx != executing_tx_recovered.tx().tx_hash()).last();
 
         let cached_execution = self.cached_execution_provider.get_cached_execution_for_tx(
-            &self.block_state_root,
+            &self.parent_block_hash,
             prev_tx_hash,
             &executing_tx_recovered.tx().tx_hash(),
         );

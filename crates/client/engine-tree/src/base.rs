@@ -1,5 +1,5 @@
 //! Types and traits for validating blocks and payloads.
-//! Cloned from reth_engine_tree::tree::BasicEngineValidator. To update, copy that file and review the diff.
+//! Cloned from `reth_engine_tree::tree::BasicEngineValidator`. To update, copy that file and review the diff.
 
 use std::{
     collections::HashMap,

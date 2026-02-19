@@ -28,7 +28,7 @@ This crate provides the core block validation pipeline for the Base node. It imp
 ## Features
 
 - **State Root Strategies**: Supports three state root computation strategies that are chosen based on configuration:
-  - **StateRootTask**: Background sparse trie computation with proof generation
+  - **`StateRootTask`**: Background sparse trie computation with proof generation
   - **Parallel**: Multi-threaded state root computation via `ParallelStateRoot`
   - **Synchronous**: Serial fallback for testing or when parallel approaches fail
 
@@ -84,7 +84,7 @@ struct MyFlashblockCache { /* ... */ }
 impl CachedExecutionProvider<OpTxResult<OpHaltReason, OpTxType>> for MyFlashblockCache {
     fn get_cached_execution_for_tx(
         &self,
-        start_state_root: &B256,
+        parent_block_hash: &B256,
         prev_cached_hash: Option<&B256>,
         tx_hash: &B256,
     ) -> Option<OpTxResult<OpHaltReason, OpTxType>> {
