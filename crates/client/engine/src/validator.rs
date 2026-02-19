@@ -88,7 +88,6 @@ where
             .zip(pending_blocks.get_transaction_by_hash(*tx_hash))
             .zip(pending_blocks.get_transaction_sender(tx_hash));
 
-        // info!("Using cached results - receipt and state found for tx: {:?}", tx_hash);
         let (((result, state), tx), sender) = receipt_and_state?;
 
         let eth_tx_result = EthTxResult {
