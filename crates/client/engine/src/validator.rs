@@ -9,17 +9,10 @@ use op_alloy_consensus::OpTxType;
 use op_alloy_rpc_types_engine::OpExecutionData;
 use op_revm::OpHaltReason;
 use reth_chainspec::EthChainSpec;
-use reth_consensus::FullConsensus;
-use reth_engine_primitives::{ConfigureEngineEvm, InvalidBlockHook, PayloadValidator};
-use reth_engine_tree::tree::{
-    BasicEngineValidator, EngineValidator,
-    error::InsertPayloadError,
-    payload_validator::{BlockOrPayload, TreeCtx, ValidationOutcome},
-};
+use reth_engine_primitives::ConfigureEngineEvm;
 use reth_evm::{ConfigureEvm, eth::EthTxResult};
 use reth_node_api::{
-    AddOnsContext, BlockTy, FullNodeComponents, FullNodeTypes, InvalidPayloadAttributesError,
-    NodeTypes, PayloadTypes, TreeConfig,
+    AddOnsContext, BlockTy, FullNodeComponents, FullNodeTypes, NodeTypes, PayloadTypes, TreeConfig,
 };
 use reth_node_builder::{
     invalid_block_hook::InvalidBlockHookExt,
@@ -28,16 +21,10 @@ use reth_node_builder::{
 use reth_optimism_chainspec::OpChainSpec;
 use reth_optimism_node::{OpEngineTypes, OpRethReceiptBuilder};
 use reth_optimism_primitives::OpPrimitives;
-use reth_payload_primitives::{BuiltPayload, NewPayloadError};
-use reth_primitives_traits::{NodePrimitives, SealedBlock};
-use reth_provider::{
-    BlockNumReader, BlockReader, ChangeSetReader, DatabaseProviderFactory, HashedPostStateProvider,
-    PruneCheckpointReader, StageCheckpointReader, StateProviderFactory, StateReader,
-    StorageChangeSetReader, StorageSettingsCache,
-};
+use reth_provider::BlockNumReader;
 use revm::context::result::ExecResultAndState;
 use revm_primitives::B256;
-use tracing::instrument;
+use tracing::warn;
 
 /// Provider that fetches cached execution results for transactions.
 #[derive(Debug, Clone)]
@@ -102,7 +89,7 @@ where
         }
 
         let receipt_and_state = pending_blocks
-            .get_transaction_result(*tx_hash)
+            .get_transaction_result(tx_hash)
             .zip(pending_blocks.get_transaction_state(tx_hash))
             .zip(pending_blocks.get_transaction_by_hash(*tx_hash))
             .zip(pending_blocks.get_transaction_sender(tx_hash));
@@ -180,7 +167,12 @@ where
             Block = BlockTy<Node::Types>,
         >,
 {
-    type EngineValidator = BaseEngineValidator<Node::Provider, Node::Evm, EV::Validator>;
+    type EngineValidator = BaseEngineValidator<
+        Node::Provider,
+        Node::Evm,
+        EV::Validator,
+        FlashblocksCachedExecutionProvider<Node::Provider>,
+    >;
 
     async fn build_tree_validator(
         self,

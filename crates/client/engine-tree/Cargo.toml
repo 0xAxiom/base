@@ -29,6 +29,7 @@ reth-op.workspace = true
 op-revm.workspace = true
 reth-optimism-primitives.workspace = true
 reth-optimism-evm.workspace = true
+reth-tasks.workspace = true
 
 revm.workspace = true
 revm-primitives.workspace = true
@@ -43,7 +44,6 @@ alloy-eips.workspace = true
 alloy-evm.workspace = true
 alloy-primitives.workspace = true
 
-rayon.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 derive_more.workspace = true
