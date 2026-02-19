@@ -90,6 +90,14 @@ where
 
         let executing_tx_recovered = executing_tx.into_parts().1;
 
+        // ensure the executing tx is in the list of txs
+        if !self.txs.contains(&executing_tx_recovered.tx().tx_hash()) {
+            return self.executor.execute_transaction_without_commit(Recovered::new_unchecked(
+                executing_tx_recovered.tx(),
+                *executing_tx_recovered.signer(),
+            ));
+        }
+
         // find tx just before this one
         let prev_tx_hash =
             self.txs.iter().take_while(|tx| **tx != executing_tx_recovered.tx().tx_hash()).last();
