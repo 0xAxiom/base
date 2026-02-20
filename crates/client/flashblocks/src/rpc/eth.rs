@@ -310,6 +310,8 @@ where
         );
 
         let timeout = Duration::from_millis(timeout_ms);
+        let deadline = time::sleep(timeout);
+        tokio::pin!(deadline);
         loop {
             tokio::select! {
                 receipt = self.wait_for_flashblocks_receipt(tx_hash) => {
@@ -324,7 +326,7 @@ where
                         }
                         continue
                     }
-                _ = time::sleep(timeout) => {
+                _ = &mut deadline => {
                     return Err(EthApiError::TransactionConfirmationTimeout {
                         hash: tx_hash,
                         duration: timeout,
